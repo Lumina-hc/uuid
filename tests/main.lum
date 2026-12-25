@@ -1,0 +1,71 @@
+use io::println
+use uuid::v4, nil, is_valid, version, variant, upper, short
+use sys::byte_len as _len
+use sys::byte_at as _byte_at
+
+fn in_charset(b: i32) bool {
+	if b >= 48 and b <= 57 {
+		back true
+	}
+	if b >= 97 and b <= 122 {
+		back true
+	}
+	back false
+}
+
+fn main() i32 {
+	let seen: map = map_new()
+	let i: i32 = 0
+	while i < 200 {
+		let u: string = v4()
+		assert(_len(u) == 36, "v4 len")
+		assert(is_valid(u), "v4 valid")
+		assert(version(u) == 4, "v4 version")
+		assert(variant(u) == 2, "v4 variant")
+		assert(not map_has(seen, u), "v4 unique")
+		seen[u] = "1"
+		assert(_byte_at(u, 14) == 52, "v4 version char")
+		let vb: i32 = _byte_at(u, 19)
+		assert(vb == 56 or vb == 57 or vb == 97 or vb == 98, "v4 variant char")
+		i = i + 1
+	}
+
+	assert(is_valid(nil()), "nil valid")
+	assert(version(nil()) == 0, "nil version")
+	assert(is_valid("550e8400-e29b-41d4-a716-446655440000"), "known valid")
+	assert(version("550e8400-e29b-41d4-a716-446655440000") == 4, "known version")
+	assert(variant("550e8400-e29b-41d4-a716-446655440000") == 2, "known variant")
+	assert(is_valid("550E8400-E29B-41D4-A716-446655440000"), "upper valid")
+	assert(not is_valid("550e8400e29b41d4a716446655440000"), "no hyphens")
+	assert(not is_valid("550e8400-e29b-41d4-a716-44665544000"), "short")
+	assert(not is_valid("550e8400-e29b-41d4-a716-4466554400000"), "long")
+	assert(not is_valid("550e8400-e29b-41d4-a716-44665544000g"), "bad hex")
+	assert(not is_valid("550e8400-e29b-41d4-a716_446655440000"), "bad hyphen pos")
+	assert(not is_valid(""), "empty invalid")
+	assert(version("nope") == 0 - 1, "invalid version")
+	assert(variant("nope") == 0 - 1, "invalid variant")
+
+	assert(upper("550e8400-e29b-41d4-a716-446655440000") == "550E8400-E29B-41D4-A716-446655440000", "upper")
+	assert(upper(nil()) == nil(), "upper nil")
+
+	assert(short(0) == "", "short zero")
+	assert(short(0 - 5) == "", "short negative")
+	let s1: string = short(8)
+	assert(_len(s1) == 8, "short len")
+	let j: i32 = 0
+	while j < 8 {
+		assert(in_charset(_byte_at(s1, j)), "short charset")
+		j = j + 1
+	}
+	assert(_len(short(500)) == 128, "short clamp")
+	let seen2: map = map_new()
+	let t: i32 = 0
+	while t < 100 {
+		seen2[short(12)] = "1"
+		t = t + 1
+	}
+	assert(len(seen2) > 90, "short unique-ish")
+
+	println("uuid ok")
+	back 0
+}

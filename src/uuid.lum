@@ -1,0 +1,125 @@
+use random::int as _rand
+use sys::byte_len as _len
+use sys::byte_at as _byte_at
+use sys::chr as _chr
+use sys::slice as _slice
+
+fn _hexchar(v: i32) string {
+	if v < 10 {
+		back _chr(48 + v)
+	}
+	back _chr(87 + v)
+}
+
+fn _hexpair(v: i32) string {
+	back _hexchar(v / 16) + _hexchar(v % 16)
+}
+
+fn _hexval(b: i32) i32 {
+	if b >= 48 and b <= 57 {
+		back b - 48
+	}
+	if b >= 65 and b <= 70 {
+		back b - 55
+	}
+	if b >= 97 and b <= 102 {
+		back b - 87
+	}
+	back 0 - 1
+}
+
+fn v4() string {
+	let bytes: []i32 = []
+	let i: i32 = 0
+	while i < 16 {
+		bytes = push(bytes, _rand(0, 256))
+		i = i + 1
+	}
+	bytes[6] = (bytes[6] % 16) + 64
+	bytes[8] = (bytes[8] % 64) + 128
+	let r: string = ""
+	i = 0
+	while i < 16 {
+		if i == 4 or i == 6 or i == 8 or i == 10 {
+			r = r + "-"
+		}
+		r = r + _hexpair(bytes[i])
+		i = i + 1
+	}
+	back r
+}
+
+fn nil() string {
+	back "00000000-0000-0000-0000-000000000000"
+}
+
+fn is_valid(s: string) bool {
+	if _len(s) != 36 {
+		back false
+	}
+	let i: i32 = 0
+	while i < 36 {
+		let b: i32 = _byte_at(s, i)
+		if i == 8 or i == 13 or i == 18 or i == 23 {
+			if b != 45 {
+				back false
+			}
+		} else {
+			if _hexval(b) < 0 {
+				back false
+			}
+		}
+		i = i + 1
+	}
+	back true
+}
+
+fn version(s: string) i32 {
+	if not is_valid(s) {
+		back 0 - 1
+	}
+	back _hexval(_byte_at(s, 14))
+}
+
+fn variant(s: string) i32 {
+	if not is_valid(s) {
+		back 0 - 1
+	}
+	let v: i32 = _hexval(_byte_at(s, 19))
+	back v / 4
+}
+
+fn upper(s: string) string {
+	let r: string = ""
+	let n: i32 = _len(s)
+	let i: i32 = 0
+	while i < n {
+		let b: i32 = _byte_at(s, i)
+		if b >= 97 and b <= 102 {
+			r = r + _chr(b - 32)
+		} else {
+			r = r + _chr(b)
+		}
+		i = i + 1
+	}
+	back r
+}
+
+fn short(n: i32) string {
+	if n <= 0 {
+		back ""
+	}
+	let m: i32 = n
+	if m > 128 {
+		m = 128
+	}
+	let alphabet: string = "0123456789abcdefghijklmnopqrstuvwxyz"
+	let r: string = ""
+	let i: i32 = 0
+	while i < m {
+		let k: i32 = _rand(0, 36)
+		r = r + _slice(alphabet, k, k + 1)
+		i = i + 1
+	}
+	back r
+}
